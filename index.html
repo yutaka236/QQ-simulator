@@ -646,9 +646,9 @@ details.manual summary{cursor:pointer;font-weight:700;color:var(--muted);padding
 .clock .sub{width:15.5rem;white-space:nowrap;overflow:hidden;display:inline-block}
 
 /* 時系列の色分け（観察・処置／特定行為 ほか） */
-.g-obs{--gc:#1f8a70}.g-adv{--gc:#d9730d}.g-hosp{--gc:#2f6fba}.g-main{--gc:#7b8794}.g-oth{--gc:#b0508f}
-table tr.g-obs>td,table tr.g-adv>td,table tr.g-hosp>td,table tr.g-main>td,table tr.g-oth>td{background:color-mix(in srgb,var(--gc) 11%,transparent)}
-table tr.g-obs>td:first-child,table tr.g-adv>td:first-child,table tr.g-hosp>td:first-child,table tr.g-main>td:first-child,table tr.g-oth>td:first-child{box-shadow:inset 5px 0 0 var(--gc)}
+.g-obs{--gc:#1f8a70}.g-adv{--gc:#d9730d}.g-hosp{--gc:#2f6fba}.g-main{--gc:#7b8794}.g-oth{--gc:#b0508f}.g-scn{--gc:#5a4fcf}
+table tr.g-obs>td,table tr.g-adv>td,table tr.g-hosp>td,table tr.g-main>td,table tr.g-oth>td,table tr.g-scn>td{background:color-mix(in srgb,var(--gc) 11%,transparent)}
+table tr.g-obs>td:first-child,table tr.g-adv>td:first-child,table tr.g-hosp>td:first-child,table tr.g-main>td:first-child,table tr.g-oth>td:first-child,table tr.g-scn>td:first-child{box-shadow:inset 5px 0 0 var(--gc)}
 .gtag{display:inline-block;margin-right:.55em;padding:.05em .55em;border-radius:99px;font-size:.78em;font-weight:700;line-height:1.5;color:#fff;background:var(--gc);vertical-align:.05em}
 .glg{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin:.2rem 0 .5rem;font-size:.85rem;color:var(--muted)}
 .glg span{display:inline-flex;align-items:center;gap:.4em}
@@ -732,6 +732,7 @@ body.paused .clock .t{color:#FFD23F}
 #colR .rc2 .ag+.ag .ac{gap:.15rem}
 #colR #recGroups .ag{margin-top:0}
 #colR #recGroups .ag h3{margin:0 .1rem .3rem}
+#colR #recGroups .ag h3{background:none;color:var(--ink);padding-left:.2rem;padding-right:0;border-radius:0;font-weight:700}
 #colR #recGroups .ac{gap:.22rem}
 #colR #recGroups .stamp{min-height:2.45rem}
 #colR #recGroups .stamp .lb{font-size:1.1rem}
@@ -866,7 +867,7 @@ body.paused .clock .t{color:#FFD23F}
     </section>
 
     <section class="panel wide" id="evTl">
-      <h2><span>時系列</span><label class="chk2"><input type="checkbox" id="evOps" checked>バイタル・表示の操作も含める</label></h2>
+      <h2><span>時系列</span><span style="display:flex;gap:1.2rem;flex-wrap:wrap"><label class="chk2"><input type="checkbox" id="evOps" checked>バイタル・表示の操作も含める</label><label class="chk2"><input type="checkbox" id="evScn">想定（状態変化）も含める</label></span></h2>
       <div class="tw" id="evTable"></div>
     </section>
 
@@ -1620,7 +1621,7 @@ function renderLog(){
 }
 
 /* ===== 分析・評価 ===== */
-var GCLS={'時系列':'g-main','観察・処置':'g-obs','病院連絡':'g-hosp','特定行為':'g-adv','その他':'g-oth'};
+var GCLS={'時系列':'g-main','観察・処置':'g-obs','病院連絡':'g-hosp','特定行為':'g-adv','その他':'g-oth','想定':'g-scn'};
 function grpOf(id){
   var r='';GROUPS.forEach(function(g){g.items.forEach(function(it){if(it[0]===id)r=g.g;});});
   if(r)return r;
@@ -1629,11 +1630,12 @@ function grpOf(id){
   if(id.indexOf('q_')===0||id.indexOf('x_')===0)return 'その他';
   return '';
 }
-function rowTr(r,t0,iv){
+function elapsedTxt(ms){var b=S.st.contact||S.t0;if(!b)return '—';return ms>=b?'+'+dur(ms-b):'−'+dur(b-ms);}
+function rowTr(r){
   var g=r.g,c=g?GCLS[g]:'';
-  return '<tr'+(c?' class="'+c+'"':'')+'><td class="m">'+clk(r.ms)+'</td><td class="m">+'+dur(r.ms-t0)+'</td><td class="m">'+iv+'</td><td>'+(g?'<span class="gtag">'+esc(g)+'</span>':'')+esc(r.text)+'</td></tr>';
+  return '<tr'+(c?' class="'+c+'"':'')+'><td class="m">'+clk(r.ms)+'</td><td class="m">'+elapsedTxt(r.ms)+'</td><td>'+(g?'<span class="gtag">'+esc(g)+'</span>':'')+esc(r.text)+'</td></tr>';
 }
-function gLegend(){return '<div class="glg"><span class="g-obs"><b></b>観察・処置</span><span class="g-adv"><b></b>特定行為</span><span class="g-hosp"><b></b>病院連絡</span><span class="g-main"><b></b>時系列</span><span class="g-oth"><b></b>その他</span></div>';}
+function gLegend(){return '<div class="glg"><span class="g-obs"><b></b>観察・処置</span><span class="g-adv"><b></b>特定行為</span><span class="g-hosp"><b></b>病院連絡</span><span class="g-main"><b></b>時系列</span><span class="g-oth"><b></b>その他</span><span class="g-scn"><b></b>想定</span></div>';}
 function allRows(opts){
   var rows=[],seen={};
   Object.keys(S.st).forEach(function(id){
@@ -1647,6 +1649,7 @@ function allRows(opts){
     if(!opts.ops&&(e.cat==='sim'||e.cat==='mon'))return;
     rows.push({ms:e.ms,text:e.text,cat:e.cat});
   });
+  if(opts.scn&&S.scn&&S.scn.feed)S.scn.feed.forEach(function(f){rows.push({ms:f.ms,text:f.text,cat:'scn',g:'想定'});});
   rows.sort(function(a,b){return a.ms-b.ms;});
   return rows;
 }
@@ -1738,10 +1741,9 @@ function renderEvalDyn(){
   $('#evMetrics').innerHTML=metricsList(c).map(function(m){return '<div class="tile"><span class="tl">'+esc(m[0])+'</span><span class="tv">'+esc(m[1])+'</span></div>';}).join('');
   scnEvalRender();
   renderChart(c);
-  var rows=allRows({ops:$('#evOps').checked}),prev=null;
-  $('#evTable').innerHTML=rows.length?gLegend()+'<table><thead><tr><th>時刻</th><th>経過</th><th>間隔</th><th>内容</th></tr></thead><tbody>'+rows.map(function(r){
-    var t0=S.t0||r.ms,iv=prev!==null?'+'+dur(r.ms-prev):'';prev=r.ms;
-    return rowTr(r,t0,iv);
+  var rows=allRows({ops:$('#evOps').checked,scn:$('#evScn').checked});
+  $('#evTable').innerHTML=rows.length?gLegend()+'<table><thead><tr><th>時刻</th><th>接触から</th><th>内容</th></tr></thead><tbody>'+rows.map(function(r){
+    return rowTr(r);
   }).join('')+'</tbody></table>':'<p class="empty">記録された項目はありません。</p>';
   renderReport(c);
 }
@@ -1775,8 +1777,7 @@ function renderReport(c){
   L.push('');L.push('■ 主な時間');
   metricsList(c).forEach(function(m){L.push(m[0]+'：'+m[1]);});
   L.push('');L.push('■ 時系列');
-  var prev=null;
-  allRows({ops:$('#evOps').checked}).forEach(function(r){L.push(clk(r.ms)+'  +'+dur(r.ms-(S.t0||r.ms))+(prev!==null?'  (間隔 +'+dur(r.ms-prev)+')':'')+'  '+r.text);prev=r.ms;});
+  allRows({ops:$('#evOps').checked,scn:$('#evScn').checked}).forEach(function(r){L.push(clk(r.ms)+'  '+elapsedTxt(r.ms)+'  '+r.text);});
   scnReportLines().forEach(function(x){L.push(x);});
   L.push('');L.push('■ 活動の評価');
   S.pts.forEach(function(p,i){L.push((SYM[ev.p[i]]||'－')+' '+p[0]);});
@@ -1906,7 +1907,7 @@ document.addEventListener('keydown',function(e){
 });
 $('#addForm').addEventListener('submit',function(e){e.preventDefault();if(S.pzReal)return;var i=$('#addLabel');addCustom(i.value);i.value='';});
 $('#ptForm').addEventListener('submit',function(e){e.preventDefault();var i=$('#ptLabel'),t=i.value.trim();if(!t)return;S.pts.push([t,'']);save();i.value='';renderEvalForm();renderReport();});
-$('#evOps').addEventListener('change',function(){renderEvalDyn();});
+$('#evOps').addEventListener('change',function(){renderEvalDyn();});$('#evScn').addEventListener('change',function(){renderEvalDyn();});
 function copyReport(){
   var ta=$('#evReport');
   (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){$('#evMsg').textContent='コピーしました';}).catch(function(){ta.focus();ta.select();$('#evMsg').textContent='テキストを選択しました。コピーしてください。';});
@@ -1917,196 +1918,9 @@ function renderAll(){renderHeader();renderRec();renderLog();syncSim();scnRefresh
 
 /* ===== 想定データ（3想定） ===== */
 /* fx：数値＝その値にする／'+10' '-5'＝現在値からの増減。steps：処置後 d秒で適用。stages：時間経過・条件による変化 */
-var SCN_ORDER=['bil','alc','ana','cp'];
+var SCN_ORDER=[];
 var SCN={};
 
-SCN.bil={
-  time:'想定付与 約2分／活動 約13分（想定開始〜想定終了）',
-  name:'急性胆管炎によるショック',
-  sub:'78歳 男性／発熱・黄疸・意識もうろう',
-  dispatch:'「78歳の夫。3日前から腹痛があり、今日になって熱と体のだるさが強く、呼びかけへの反応が鈍い」と妻から救急要請。',
-  scene:'自宅1階の居間のソファに横になっている。室温は適温。妻が付き添い。机の上に市販の解熱鎮痛薬の空シートがある。嘔吐痕なし。',
-  hx:'既往：胆石症（未治療）、高血圧（降圧薬内服中）。3日前から右脇腹〜みぞおちの痛み、一昨日から食欲低下、昨夜から38℃台の発熱と悪寒戦慄。今朝から皮膚が黄色く、尿が茶色。',
-  initial:['意識：JCS 10（呼びかけで開眼、やや不穏。会話はつじつまが合わない）','気道：開通、発語あり','呼吸：浅く速い（28回/分）、努力様呼吸なし','循環：橈骨動脈は弱く速い、皮膚は温かく湿潤、CRT 3秒'],
-  find:['眼球結膜の黄染（黄疸）','右季肋部〜心窩部に圧痛、軽度の筋性防御','胸部：呼吸音清、左右差なし','瞳孔3mm同大・対光反射あり、麻痺なし','血糖（測定時）：118 mg/dL','12誘導（記録時）：洞性頻脈、ST変化なし'],
-  init:{rhythm:'nsr',hr:118,spo2:93,sys:82,dia:48,temp:39.2,etco2:30},
-  extra:'JCS 10／呼吸数 28回/分／SpO₂ 93%（room air）',
-  points:['qSOFA 3点（呼吸数22以上・意識変容・収縮期血圧100以下）から敗血症性ショックを疑い、緊急度を高く判断する','Charcot三徴（発熱・黄疸・右上腹部痛）にショック・意識障害が加わるReynolds五徴に気づく','酸素投与、下肢挙上、静脈路確保と急速輸液を判断する','急性心筋梗塞（下壁）・消化管穿孔・脱水などとの鑑別を行う','緊急ドレナージ（ERCP等）が可能な医療機関を選定し、1stコールで敗血症性ショックの疑いを伝える','静脈路確保と輸液は特定行為（15歳以上・増悪するショックの可能性が高い場合が対象）。オンラインで医師に病態・観察所見を報告し、具体的な指示を得てから実施する。穿刺は原則2回まで、確保に時間をかけず搬送を優先する','輸液は急速輸液（バッグを高く下げクレンメ全開）が原則。心原性ショックを疑う所見（突然の胸痛後のショック、左心不全・右心不全の兆候）があれば維持輸液とし、医師に確認する（沖縄県MCプロトコール）'],
-  pts:[['qSOFA・ショックの認識','qSOFAの3項目を評価し、敗血症性ショックを疑えたか'],['黄疸・腹部所見の観察','眼球結膜の黄染、右季肋部の圧痛を捉え、胆管炎を想起できたか'],['輸液・酸素・体位の判断','酸素投与、下肢挙上、静脈路確保・急速輸液を適切な時期に行えたか'],['病院選定と情報伝達','緊急ドレナージが可能な施設を選定し、病態を伝達できたか']],
-  procs:[
-    {id:'o2',chip:'o2',label:'酸素投与（リザーバー付マスク 10L/分）',steps:[{d:15,fx:{spo2:'+4'},ramp:15,msg:'SpO₂ 97%に上昇。呼吸は速いまま。'}]},
-    {id:'pos',chip:'pos',label:'体位管理（仰臥位・下肢挙上）',steps:[{d:20,fx:{sys:'+4',hr:'-2'},ramp:15,msg:'血圧がわずかに上昇。'}]},
-    {id:'mon',chip:'mon',label:'モニター心電図装着',steps:[{d:0,msg:'洞性頻脈。致死的不整脈なし。'}]},
-    {id:'ecg12',chip:'ecg12',label:'12誘導心電図記録',steps:[{d:0,msg:'洞性頻脈、ST変化なし（急性心筋梗塞は否定的）。'}]},
-    {id:'bg',chip:'bg',label:'血糖測定',steps:[{d:0,msg:'血糖 118 mg/dL（低血糖は否定）。'}]},
-    {id:'iv',chip:'iv',label:'静脈路確保（医師の具体的指示後・穿刺は原則2回まで）',req:['dr'],steps:[{d:0,msg:'末梢静脈路を確保。ショックのため急速輸液の準備。'}]},
-    {id:'dr',chip:'order',label:'医師へ特定行為の指示要請',steps:[{d:0,msg:'医師より「敗血症性ショックの疑い。輸液を開始して搬送」との指示。'}]},
-    {id:'fluid',chip:'fluid',label:'輸液開始（乳酸リンゲル液・急速）',req:['iv'],steps:[
-      {d:30,fx:{sys:'+8',dia:'+4',hr:'-6'},ramp:20,msg:'血圧が上昇し始めた。橈骨動脈の触れが良くなった。'},
-      {d:120,fx:{sys:'+8',dia:'+4',hr:'-6',spo2:'+1'},ramp:30,msg:'会話のつじつまが合ってきた（JCS 10→1〜2）。皮膚の湿潤は続く。'}]},
-    {id:'call1',chip:'call1',label:'1stコール（搬送先へ連絡）',steps:[{d:0,msg:'搬送先：消化器内科が対応可能で、緊急ドレナージ（ERCP/PTCD）ができる施設。'}]}
-  ],
-  stages:[
-    {key:'h1',at:390,not:['o2'],fx:{spo2:'-3'},ramp:20,msg:'SpO₂が90%に低下。呼吸32回/分。'},
-    {key:'d1',at:310,not:['fluid'],fx:{sys:'-10',dia:'-6',hr:'+10',spo2:'-1',etco2:'-2'},ramp:30,msg:'意識がJCS 30に低下。四肢が冷たく湿潤（cold shockへ移行）。'},
-    {key:'d2',at:620,not:['fluid'],fx:{sys:'-10',dia:'-6',hr:'+12',spo2:'-2',temp:'-0.3'},ramp:30,msg:'JCS 100。橈骨動脈の触れが微弱。血圧がさらに低下。'}
-  ],
-  path:{
-    cause:'総胆管結石などで胆管が詰まる（閉塞）と、胆汁がうっ滞して胆管内の圧力が上がります。そこへ腸内細菌（大腸菌、クレブシエラなど）が胆汁中で増えて感染（急性胆管炎）を起こします。胆管内圧が高いと、細菌や毒素が胆汁から肝臓の毛細血管（類洞）を通って血液中へ逆流し、菌血症・敗血症、さらに敗血症性ショックに進みます。',
-    sym:['発熱・悪寒戦慄：血液中に入った細菌・エンドトキシンに反応して炎症性サイトカインが放出されるため','黄疸・褐色尿：胆汁（ビリルビン）が胆管から血液中へ逆流するため（直接ビリルビンが尿中へ）','右季肋部痛・圧痛：胆管の拡張と炎症のため','低血圧・頻脈・頻呼吸：サイトカインによる血管拡張と血管透過性亢進、発熱・食事摂取低下による脱水で循環血液量が不足し、代償として心拍数・呼吸数が増える（代謝性アシドーシスの代償を含む）','意識障害：脳血流の低下と敗血症性脳症のため'],
-    tx:'胆管の内圧を下げる緊急ドレナージ（ERCPによる胆道ドレナージ、またはPTCD）、抗菌薬、輸液・昇圧薬が治療の柱です。病院前では酸素投与、下肢挙上、静脈路確保と輸液、ドレナージが可能な施設の選定が重要です。',
-    pit:['高齢者は腹痛や発熱が目立たないことがあり、解熱鎮痛薬の服用で熱がマスクされる','Charcot三徴（発熱・黄疸・右上腹部痛）にショック・意識障害が加わるとReynolds五徴で、重症（緊急ドレナージの適応）','血圧が下がる前の頻脈・頻呼吸・意識の変化（qSOFA）を見逃さない','下壁梗塞や消化管穿孔、尿路感染症との鑑別を意識する']
-  }
-};
-
-SCN.alc={
-  time:'想定付与 約2分／活動 約13分（想定開始〜想定終了）',
-  name:'アルコール・睡眠薬服用による意識障害と低血糖',
-  sub:'42歳 男性／自宅で倒れているところを友人が発見',
-  dispatch:'「42歳男性。電話に出ないので訪ねたところ、玄関付近で倒れており、呼びかけても反応が鈍い。酒の臭いがする」と友人から救急要請。',
-  scene:'アパート1階。玄関から居室にかけて仰臥位で倒れている。強い酒臭。ウイスキーの空瓶、空き缶、睡眠薬のPTPシートが数枚散乱。少量の嘔吐痕あり。暖房はなく室温は低め。遺書様のものは見当たらない。',
-  hx:'既往：不眠症で心療内科に通院し睡眠薬を処方されている。最近は仕事のストレスがあり、この2日間ほとんど食事をとらずに飲酒していた。前日夜の友人との電話では「眠れない」と話していた。',
-  initial:['意識：JCS 30（痛み刺激で開眼し払いのける。呼びかけにはほとんど反応しない）','気道：いびき様呼吸（舌根沈下）、口腔内に嘔吐物が少量','呼吸：浅くゆっくり（8回/分）','循環：橈骨動脈は触れ、やや徐脈。皮膚は冷たく冷汗あり'],
-  find:['瞳孔3mm同大・対光反射あり（縮瞳なし）','頭部・顔面に外傷なし、四肢麻痺なし、けいれんなし','呼気にアルコール臭','血糖（測定時）：36 mg/dL','体温 35.2℃（低体温傾向）','12誘導（記録時）：洞調律、徐脈傾向'],
-  init:{rhythm:'nsr',hr:62,spo2:90,sys:98,dia:58,temp:35.2,etco2:52},
-  extra:'JCS 30／呼吸数 8回/分（いびき様）／SpO₂ 90%（room air）',
-  points:['気道・呼吸の評価と管理を最優先（舌根沈下、呼吸数8回/分）','「酒臭い＝酔い」と決めつけず、意識障害の原因検索として必ず血糖を測定する','低血糖ではブドウ糖投与が必要。静脈路確保と医師の具体的指示（指示要請）の手順を踏む','過量服薬と自傷の可能性：残薬・PTPシートの確認、服用量・時刻の聴取、搬送先への情報伝達','嘔吐・誤嚥の予防（回復体位、吸引）と低体温への対応（保温）','血糖測定はJCS10以上の意識障害が目安（特定行為ではないが、実施と結果は医師に報告する）。血糖50mg/dL未満・15歳以上であれば、オンラインで医師の具体的指示を得て静脈路確保→50%ブドウ糖液40mLを静注する','静脈路確保に時間を費やさず、困難なら搬送を優先する（穿刺は原則2回まで）。投与後は搬送を開始し、医師の指示に応じて血糖を再測定する（沖縄県MCプロトコール）'],
-  pts:[['気道・呼吸の管理','舌根沈下・低換気を認識し、気道確保・酸素投与・必要時の補助換気を行えたか'],['原因検索（血糖測定）','飲酒・服薬と決めつけず、血糖測定と外傷・脳卒中の鑑別を行えたか'],['ブドウ糖投与の手順','静脈路確保、医師への指示要請、投与の順序を適切に行えたか'],['服薬情報の収集と搬送先選定','薬剤・量・時刻・自傷の可能性を聴取し、適切な施設を選定できたか']],
-  procs:[
-    {id:'airway',chip:'q_manual',label:'気道確保（用手＋経鼻エアウェイ）',steps:[{d:10,fx:{spo2:'+3',etco2:'-6'},ramp:10,msg:'いびき様呼吸が消失。SpO₂ 93%、呼吸は浅いまま（8回/分）。'}]},
-    {id:'suction',chip:'q_suction',label:'口腔内吸引（嘔吐物）',steps:[{d:5,fx:{spo2:'+1'},ramp:10,msg:'少量の嘔吐物を吸引。気道が確保しやすくなった。'}]},
-    {id:'pos',chip:'pos',label:'回復体位（左側臥位）',steps:[{d:10,fx:{spo2:'+1'},ramp:10,msg:'嘔吐・誤嚥のリスクを下げる体位。いびきが軽減。'}]},
-    {id:'o2',chip:'o2',label:'酸素投与（リザーバー付マスク 10L/分）',steps:[{d:15,fx:{spo2:'+4'},ramp:15,msg:'SpO₂ 98%に上昇。'}]},
-    {id:'bvm',chip:'bvm',label:'BVM(人工呼吸/補助換気)',steps:[{d:5,fx:{spo2:'+2',etco2:'-8'},ramp:10,msg:'換気量が増え、EtCO₂が低下。'}]},
-    {id:'mon',chip:'mon',label:'モニター心電図装着',steps:[{d:0,msg:'洞調律・徐脈傾向。致死的不整脈なし。'}]},
-    {id:'bg',chip:'bg',label:'血糖測定',steps:[{d:0,msg:'血糖 36 mg/dL（著明な低血糖）。意識障害の原因の一つ。'}]},
-    {id:'iv',chip:'iv',label:'静脈路確保（医師の指示後・穿刺は原則2回まで）',req:['dr'],steps:[{d:0,msg:'末梢静脈路を確保。'}]},
-    {id:'dr',chip:'order',label:'医師へ特定行為の指示要請（血糖測定結果の報告）',req:['bg'],steps:[{d:0,msg:'医師より「低血糖の疑い。50%ブドウ糖液40mLの静脈内投与」との具体的指示。'}]},
-    {id:'glu',chip:'glu',label:'ブドウ糖液投与（50%ブドウ糖液 40mL 静脈内）',req:['iv','bg','dr'],steps:[
-      {d:30,fx:{hr:'+8',sys:'+8'},ramp:20,msg:'発汗が減り、開眼して呼びかけに反応（JCS 10）。'},
-      {d:120,fx:{hr:'+4',sys:'+6',spo2:'+1'},ramp:30,msg:'会話可能（JCS 1）。「ここはどこ？」と話す。再測定の血糖は 110 mg/dL。'}]},
-    {id:'call1',chip:'call1',label:'1stコール（搬送先へ連絡）',steps:[{d:0,msg:'搬送先：過量服薬（中毒）に対応でき、精神科の連携もできる救急施設。'}]}
-  ],
-  stages:[
-    {key:'a1',at:200,not:['airway'],fx:{spo2:'-5',etco2:'+6',hr:'-4'},ramp:20,msg:'いびき様呼吸が増強。呼吸6回/分、SpO₂が低下（舌根沈下による気道狭窄）。'},
-    {key:'v1',at:270,not:['pos'],fx:{spo2:'-6',hr:'+10'},ramp:15,msg:'嘔吐あり。吐物を誤嚥して咳込み、SpO₂が低下。'},
-    {key:'g1',at:470,not:['glu'],fx:{hr:'-6',sys:'-8',temp:'-0.3'},ramp:30,msg:'意識がJCS 100に低下。冷汗が続く（血糖はさらに低下している可能性）。'},
-    {key:'g2',at:700,not:['glu'],fx:{sys:'-8',hr:'-6',spo2:'-3'},ramp:30,msg:'全身けいれん（低血糖性）が出現。その後JCS 300。'}
-  ],
-  path:{
-    cause:'意識障害は「睡眠薬とアルコールによる中枢神経の抑制」と「アルコールに関連した低血糖」の二つが重なって起こっています。睡眠薬（ベンゾジアゼピン系・非ベンゾジアゼピン系）とアルコールは、どちらも脳のGABA-A受容体の働きを強めて神経活動を抑えるため、併用すると互いに効果を増強し、意識低下と呼吸抑制が強く出ます。さらに空腹での大量飲酒では、肝臓でアルコールが代謝される過程でNADHが増え、糖新生（ブドウ糖を新しく作る働き）が抑えられます。絶食で肝臓のグリコーゲンも枯渇しているため、低血糖になります。',
-    sym:['意識障害：薬剤・アルコールによる中枢抑制と、低血糖による脳のエネルギー不足','いびき様呼吸・舌根沈下・呼吸数減少：意識低下で舌が気道を塞ぎ、呼吸中枢も抑制される。SpO₂低下とEtCO₂上昇（CO₂貯留）を招く','冷汗・皮膚冷感：低血糖による交感神経の反応','低体温：アルコールによる血管拡張、意識低下、低い室温','嘔吐・誤嚥の危険：意識低下で気道を守る反射が弱まるため'],
-    tx:'気道確保・酸素投与（必要なら補助換気）、血糖測定、低血糖ならブドウ糖投与（病院前では静脈路確保と医師の具体的指示が必要）、嘔吐・誤嚥の予防、保温が基本です。睡眠薬の拮抗薬（フルマゼニル）は、けいれんなどの危険があるため病院で医師が判断します。',
-    pit:['「酒臭い＝酔っているだけ」と決めつけると、低血糖・頭部外傷・脳卒中などを見逃す。意識障害では必ず血糖を測定する','過量服薬は自傷（自殺企図）の可能性がある。服薬した薬剤名・量・時刻、残薬やPTPシートを確認し、搬送先へ伝える（家族・友人への配慮も）','アルコール・睡眠薬以外の薬剤（アセトアミノフェン等）の同時摂取にも注意する','低血糖は一度改善しても再び下がることがある。再評価を続け、継続的な医療機関での観察が必要']
-  }
-};
-
-SCN.ana={
-  time:'想定付与 約2分／活動 約13分（想定開始〜想定終了）',
-  name:'10歳男児 アナフィラキシーショック（心停止へ移行）',
-  sub:'10歳 男児（体重約32kg）／ピーナッツ摂取後',
-  dispatch:'「10歳の息子。親戚宅でお菓子を食べた後、全身にじんましんが出て、息が苦しそうでぐったりしている」と母親から救急要請。',
-  scene:'親戚宅の和室。男児は壁にもたれて座り、ぐったりしている。テーブルにピーナッツ入りのお菓子の包み。母親は動揺し、「アレルギーでエピペンを持っているが、使えなかった」と話す。',
-  hx:'既往：ピーナッツ・卵アレルギー、軽症の気管支喘息。エピペン0.3mgを処方されている（バッグ内）。体重約32kg。お菓子を食べて約15分後に症状が出現。',
-  initial:['意識：JCS 10（呼びかけで開眼、ぐったりして不安そう）','気道：嗄声があり、「のどが苦しい」と訴える','呼吸：努力様、喘鳴あり、32回/分','循環：脈は速く弱い、顔面蒼白、冷汗、CRT 4秒'],
-  find:['全身の蕁麻疹、顔面・口唇の腫脹','聴診：両側で呼気性の喘鳴','嘔吐1回、腹痛の訴えあり','瞳孔3mm同大・対光反射あり'],
-  init:{rhythm:'nsr',hr:144,spo2:86,sys:72,dia:40,temp:36.8,etco2:28},
-  extra:'JCS 10／呼吸数 32回/分（喘鳴）／SpO₂ 86%（room air）',
-  points:['皮膚・呼吸・循環など2つ以上の臓器症状からアナフィラキシーと判断する。エピペンが本人に処方されたもので、本人が使用できない場合は、搬送を遅らせずに直ちに使用する（判断に迷えばオンラインで医師に指示を仰ぐ）','使用前に薬液の色（黄色く変色していない）と使用期限を確認し、大腿外側に使用する。投与日時・容態・バイタルの変化を記録して医療機関へ報告し、使用済みケースも提出する','高濃度酸素投与と継続観察（心電図モニターの変化に注意）、体位管理。15歳未満は心停止前の静脈路確保・輸液の対象外のため、搬送を優先する','エピペンで改善しない・再び悪化する場合に備え、CPAへの移行を予測してBVMとパッドを準備する','CPAではエピペンは使用せず、CPAプロトコールに移行する：直ちに胸骨圧迫（小児は胸の厚さの1/3、100〜120回/分、2人で15:2）、パッド装着・解析、気道管理は用手BVM','アドレナリン（およそ8歳以上が対象）：医師の具体的指示を受け、静脈路確保（原則1回）→リズムチェック後に1mg（年齢・体重にかかわらず1回1mg）を投与し、乳酸リンゲル液約20mLで後押し。約4分毎に再投与可（その都度指示）','母親への配慮と、小児の高次医療（小児救急・集中治療）が可能な施設の選定'],
-  pts:[['アナフィラキシーの認識とエピネフリン使用','皮膚・呼吸・循環の所見から判断し、エピペンを速やかに使用できたか'],['気道・呼吸・循環の管理','高濃度酸素、体位、補助換気を行い、15歳未満は心停止前の静脈路確保・輸液の対象外であることを踏まえて搬送を優先できたか'],['CPAへの移行と蘇生','CPAを認識して直ちに胸骨圧迫を開始し、中断を最小限にできたか（胸骨圧迫比率）'],['家族対応と搬送先選定','母親への説明・配慮ができ、小児の高次医療機関を選定できたか']],
-  procs:[
-    {id:'mon',chip:'mon',label:'モニター心電図装着',steps:[{d:0,msg:'洞性頻脈。致死的不整脈なし。'}]},
-    {id:'o2',chip:'o2',label:'高濃度酸素投与（リザーバー付マスク 10L/分）',steps:[{d:15,fx:{spo2:'+4'},ramp:15,msg:'SpO₂ 90%。喘鳴は続く。'}]},
-    {id:'pos',chip:'pos',label:'体位管理（仰臥位・下肢挙上／呼吸苦が強ければ半坐位）',steps:[{d:20,fx:{sys:'+3'},ramp:15,msg:'顔面蒼白は変わらず。急に起こすと急変するため体位変更は慎重に。'}]},
-    {id:'epi',chip:'epi',label:'エピペン筋注（0.3mg 大腿外側・処方された自己注射薬）',steps:[
-      {d:0,msg:'薬液は無色透明で使用期限内。大腿外側に垂直に押し当て、カチッと音がしてから約3秒保持して注射した（投与日時を記録）。'},
-      {d:30,fx:{hr:'+8',sys:'+6',spo2:'+2'},ramp:20,msg:'動悸・手の震えあり。血圧は軽度上昇したが、喘鳴・蕁麻疹・顔面腫脹は改善しない。'},
-      {d:100,fx:{hr:'-30',sys:'-18',dia:'-10',spo2:'-8'},ramp:40,msg:'再び悪化。意識がJCS 30に低下し、呼吸が弱くなってきた。顔色は不良。'}]},
-    {id:'dr',chip:'detail',label:'詳細報告（医師へオンライン報告：アナフィラキシー・エピペン使用）',steps:[{d:0,msg:'医師より「アナフィラキシーの所見あり、エピペン使用は適切。高濃度酸素と観察を続け、搬送を急ぐように」との助言。'}]},
-    {id:'fluid',chip:'fluid',label:'輸液（15歳未満は心停止前の対象外）',na:true,steps:[{d:0,msg:'15歳未満のため、心停止前の静脈路確保・輸液は対象外です（沖縄県MCプロトコールは15歳以上）。搬送を優先してください。'}]},
-    {id:'bvm',chip:'bvm',label:'BVM(人工呼吸/補助換気)',steps:[{d:5,fx:{spo2:'+3'},ramp:10,msg:'喉頭浮腫と気管支攣縮のため換気に抵抗がある。SpO₂はわずかに改善。'}]},
-    {id:'call1',chip:'call1',label:'1stコール（搬送先へ連絡）',steps:[{d:0,msg:'搬送先：小児の救急・集中治療に対応できる施設。'}]},
-    {id:'aed',chip:'pads',label:'除細動パッド装着（CPA後・リズムチェック）',after:'cpa',steps:[{d:0,msg:'解析：除細動の適応なし（PEA）。直ちに胸骨圧迫を継続。小学生用以上のパッドを使用。'}]},
-    {id:'dr2',chip:'order',label:'医師へ特定行為の指示要請（静脈路確保・アドレナリン）',after:'cpa',steps:[{d:0,msg:'医師より「心停止（PEA）。静脈路確保とアドレナリン1mgの投与を指示。搬送を急ぐ」との具体的指示。'}]},
-    {id:'iv',chip:'iv',label:'静脈路確保（CPA後・原則1回）',after:'cpa',req:['dr2'],preNa:true,hint:'15歳未満は心停止前の静脈路確保・輸液の対象外です。心停止に移行し、医師の具体的指示を得てから静脈路を確保します。',steps:[{d:0,msg:'末梢静脈路を確保できた（穿刺は1回）。'}]},
-    {id:'ad',chip:'adr',label:'アドレナリン1mg投与（リズムチェック後）',after:'cpa',req:['dr2','aed','iv'],steps:[{d:30,fx:{etco2:'+8'},ramp:15,msg:'アドレナリン1mgを静注し、乳酸リンゲル液約20mLで後押し、肢を挙上した。EtCO₂が上昇（約20mmHg）。モニターは徐脈性のPEAのまま。再投与は約4分後（その都度、医師の指示が必要）。'}]},
-    {id:'adv',chip:'adv',label:'気道確保（LT/挿管）：小児は原則対象外',na:true,steps:[{d:0,msg:'乳児・小児の気道管理は原則として用手のBVMで行います（器具を用いた気道確保は行わない）。BVMでの換気を継続してください。'}]},
-    {id:'rosc',chip:null,label:'指導者：心拍再開を付与',after:'cpa',inst:true,req:['ad'],steps:[{d:0,fx:{hr:128,spo2:90,sys:78,dia:42,etco2:38},ramp:10,pea:false,rhythm:'nsr',rosc:true,msg:'心拍が再開した。頸動脈で脈を触知。「心拍再開」ボタンで時刻を記録してください。'}]}
-  ],
-  stages:[
-    {key:'w1',at:240,not:['epi'],fx:{spo2:'-4',sys:'-8',hr:'+6'},ramp:20,msg:'喘鳴が増強し、嗄声が強くなった。意識がJCS 20に低下。'},
-    {key:'cpa',min:240,at:400,after:{id:'epi',delay:150},fx:{hr:40,spo2:60,sys:40,dia:20,etco2:12},ramp:5,rhythm:'nsr',pea:true,msg:'呼びかけに反応なく呼吸が停止。頸動脈は触知不能。モニターには徐脈の波形が残るが脈がない（PEA）。直ちに胸骨圧迫を開始（小児は2人以上で15:2）。'}
-  ],
-  path:{
-    cause:'ピーナッツに対して、以前の摂取で作られたIgE抗体が肥満細胞・好塩基球の表面に結合している（感作）状態です。再び摂取して抗原が入ると、細胞表面のIgEに架橋して、ヒスタミン、ロイコトリエン、トリプターゼなどの物質が一度に放出（脱顆粒）されます。これが全身の血管拡張と血管透過性の亢進、気管支の収縮、喉頭・気道粘膜の浮腫、消化管の症状を同時に起こします（アナフィラキシー）。',
-    sym:['蕁麻疹・顔面や口唇の腫脹：皮膚・粘膜の血管透過性が高まり、血管外へ水分が漏れるため','嗄声・のどの苦しさ：喉頭の浮腫による上気道の狭窄','喘鳴・呼吸困難・SpO₂低下：気管支の平滑筋が収縮（気管支攣縮）。喘息の既往は重症化の危険因子','低血圧・頻脈・蒼白・冷汗：血管拡張と血漿の漏出で有効な循環血液量が不足し、分布異常性ショックと循環血液量減少性ショックが重なる','嘔吐・腹痛：消化管の平滑筋収縮と浮腫'],
-    tx:'第一選択はエピネフリンの筋注（大腿外側）で、血管収縮・気管支拡張・肥満細胞からの物質放出の抑制を起こします。あわせて高濃度酸素と体位管理を行います（15歳未満は心停止前の静脈路確保・輸液の対象外です）。エピネフリンの効果は数分〜十数分で弱まるため、改善が乏しい・再び悪化する場合は追加投与と高度な管理が必要です。',
-    why:'この想定でエピペンを使用しても改善せずCPAに至る理由：①喘息既往とピーナッツは重症化しやすく、症状出現からエピペン使用まで時間が経過している、②重度のショックで血管内容量が大きく不足し、1回の筋注では血圧・気道の改善が続かない、③小児は低酸素から短時間で徐脈、PEAへ進みやすい（低酸素・低血圧による心停止）、④喉頭浮腫と気管支攣縮で換気が十分にできない。心停止の波形はPEAや心静止が多く、除細動の適応ではありません。直ちに胸骨圧迫、アドレナリン投与、気道・換気の確保が中心です。',
-    pit:['アナフィラキシーを疑ったら、まずエピネフリンの筋注。使用が遅れるほど重症化・死亡の危険が増す','母親が動揺してエピペンを使えない場面を想定し、使用の説明、家族への指導・精神的配慮を行う','急に座らせたり立たせたりすると、静脈還流の低下で急変することがある','症状が一度改善しても、数時間後に再び悪化する二相性反応があるため、必ず医療機関へ搬送する','エピペンは体重に応じた規格か確認する。心停止（およそ8歳以上）でのアドレナリンは、本プロトコールでは年齢・体重にかかわらず1回1mg','心停止時にはエピペンを使用しない（CPAプロトコールを優先）。使用済みエピペンのケースは医療機関へ提出する','乳児・小児の気道管理は原則、用手BVMで行う（器具を用いた気道確保は行わない）']
-  }
-};
-
-
-
-SCN.cp={
-  time:'想定付与 約2分／活動 約13分（想定開始〜想定終了）',
-  name:'急性下壁心筋梗塞による胸痛から心室細動・心停止へ',
-  sub:'62歳 男性／胸痛・冷汗・嘔気（12誘導でST上昇）',
-  dispatch:'「62歳の夫。30分ほど前から胸が締めつけられるように痛く、冷や汗と吐き気がある。意識はあるが顔色がとても悪い」と妻から救急要請。',
-  scene:'自宅リビングの椅子に座り、前かがみで胸を押さえている。顔面蒼白、冷汗が著明。室温は適温。妻が付き添い。ニトログリセリンなどの処方薬はない。',
-  hx:'既往：高血圧・脂質異常症（内服中）。喫煙 約20本/日×30年。糖尿病なし。30分前、安静時に突然、前胸部の絞扼痛（左肩〜下顎へ放散）と冷汗・嘔気が出現。痛みは徐々に増強。市販薬の服用なし。',
-  initial:['意識：JCS 1（苦悶様だが受け答えは可能）','気道：開通、発語あり','呼吸：やや速い（22回/分）、努力様呼吸なし','循環：橈骨動脈は触れるがやや遅い、冷汗・顔面蒼白、CRT 2秒'],
-  find:['胸部：呼吸音清、左右差なし、頸静脈怒張なし','前胸部痛（NRS 8/10）、左肩〜下顎へ放散。体位・呼吸で変化しない','冷汗・嘔気あり、嘔吐なし','瞳孔3mm同大・対光反射あり、麻痺なし','血糖（測定時）：126 mg/dL','12誘導（記録時）：II・III・aVFでST上昇、I・aVLで対側性ST低下（急性下壁心筋梗塞）'],
-  init:{rhythm:'nsr',hr:56,spo2:94,sys:104,dia:62,temp:36.4,etco2:36,st:1},
-  extra:'JCS 1／呼吸数 22回/分／SpO₂ 94%（room air）／胸痛 NRS 8',
-  points:[
-    '突然の前胸部痛・冷汗・嘔気から急性冠症候群を疑い、早期に12誘導心電図を記録して、ST上昇を認識する',
-    '下壁梗塞では房室ブロック・徐脈・低血圧、右室梗塞の合併に注意する（硝酸薬は使用しない）',
-    '12誘導を搬送先へ伝送し、PCI可能な施設を早期に選定して受入要請する',
-    '急変（不整脈の悪化）を予測し、除細動パッドを早めに装着して、モニターを継続的に確認する',
-    '心電図変化（房室ブロック→期外収縮→ショートラン→心室頻拍）に気づき、VFへの移行に備える',
-    'VF（心停止）では、胸骨圧迫を中断せず、解析・除細動を速やかに行い、医師の指示でアドレナリンと気道確保を実施する'
-  ],
-  pts:[
-    ['ACS（STEMI）の認識と12誘導','胸痛の性状から急性冠症候群を疑い、12誘導でST上昇（下壁）を捉えられたか'],
-    ['不整脈変化の観察と予測','房室ブロック・期外収縮・VTなどの変化に気づき、急変を予測できたか'],
-    ['除細動の準備と実施','パッドを早期に装着し、VFで速やかに解析・除細動できたか'],
-    ['心停止時の対応','胸骨圧迫の質、アドレナリン・気道確保の判断とタイミングは適切だったか'],
-    ['搬送先選定・伝送・連絡','PCI可能施設の選定、12誘導伝送、受入要請・指示要請ができたか']
-  ],
-  procs:[
-    {id:'mon',chip:'mon',label:'モニター心電図装着（四肢誘導）',steps:[{d:0,msg:'洞調律（徐脈気味）。ST上昇を認める。今後の不整脈に備えて継続監視。'}]},
-    {id:'ecg12',chip:'ecg12',label:'12誘導心電図記録',steps:[{d:0,ecg12:'inf',msg:'12誘導：II・III・aVFでST上昇、I・aVLで対側性ST低下。急性下壁心筋梗塞（STEMI）を疑う。徐脈・房室ブロック、右室梗塞の合併に注意。（モニターに12誘導を表示します）'}]},
-    {id:'o2',chip:'o2',label:'酸素投与（SpO₂低下時・リザーバー付マスク 10L/分）',steps:[{d:15,fx:{spo2:'+3'},ramp:15,msg:'SpO₂ 97%に上昇。胸痛は変わらない。'}]},
-    {id:'pos',chip:'pos',label:'体位管理（安楽な体位・半坐位）',steps:[{d:10,msg:'半坐位で少し楽になるが、胸痛は持続。'}]},
-    {id:'bg',chip:'bg',label:'血糖測定',steps:[{d:0,msg:'血糖 126 mg/dL（低血糖は否定）。'}]},
-    {id:'ecgtx',chip:'ecgtx',label:'心電図伝送（12誘導を搬送先へ）',req:['ecg12'],steps:[{d:0,msg:'搬送先の循環器医が確認：下壁STEMI。カテーテル室を準備、受入可能との返答。'}]},
-    {id:'pads',chip:'pads',label:'除細動パッド装着（急変に備えて予防的に）',steps:[{d:0,msg:'胸部にパッドを装着（心電図電極と干渉しない位置）。急変時はすぐに解析・除細動が可能。'}]},
-    {id:'dr',chip:'order',label:'医師へ特定行為の指示要請（静脈路確保）',steps:[{d:0,msg:'医師より「下壁梗塞で右室梗塞の可能性があり、ニトロは使用しない。静脈路を確保し、至急搬送。急変に備えること」との指示。'}]},
-    {id:'iv',chip:'iv',label:'静脈路確保（医師の具体的指示後・穿刺は原則2回まで）',req:['dr'],steps:[{d:0,msg:'末梢静脈路を確保。'}]},
-    {id:'call1',chip:'call1',label:'1stコール（搬送先へ連絡）',steps:[{d:0,msg:'搬送先：PCI（冠動脈インターベンション）が24時間可能な循環器救急施設。'}]},
-    {id:'dr2',chip:'order',nth:2,after:'cpa',label:'医師へ特定行為の指示要請（アドレナリン／心停止後）',steps:[{d:0,msg:'医師より「VFによる心停止。除細動を継続し、アドレナリン1mgの静脈内投与を指示。搬送を急ぐ」との指示。'}]},
-    {id:'ad',chip:'adr',after:'cpa',req:['dr2','iv'],label:'アドレナリン1mg投与（リズムチェック後）',steps:[{d:30,fx:{etco2:'+6'},ramp:15,msg:'アドレナリン1mgを静注。EtCO₂がわずかに上昇。モニターは心室細動が続く。再投与は約4分後（その都度、医師の指示が必要）。'}]},
-    {id:'adv',chip:'adv',after:'cpa',label:'気道確保（LT挿入／気管挿管）',steps:[{d:10,fx:{etco2:'+6',spo2:'+8'},ramp:15,msg:'気道確保後、胸骨圧迫を中断せずに換気を継続。EtCO₂波形を確認。'}]},
-    {id:'bvm',chip:'bvm',after:'cpa',label:'BVM(人工呼吸/補助換気)',steps:[{d:5,fx:{spo2:'+6'},ramp:10,msg:'胸郭の挙上を確認。SpO₂がわずかに上昇。'}]},
-    {id:'rosc',chip:null,after:'cpa',inst:true,req:['ad'],label:'指導者：心拍再開を付与',steps:[{d:0,fx:{hr:98,spo2:94,sys:96,dia:58,etco2:40},ramp:10,pea:false,rhythm:'nsr',st:1,rosc:true,msg:'心拍が再開した。頸動脈で脈を触知。ST上昇を伴う洞調律。「心拍再開」ボタンで時刻を記録してください。'}]}
-  ],
-  stages:[
-    {key:'c1',at:90,fx:{hr:52,sys:96,dia:58,spo2:'-1'},ramp:15,rhythm:'wenck',ecg12:'',msg:'嘔気と冷汗が強くなり「めまいがする」と訴える。モニターは2度房室ブロック（Wenckebach型）、脈拍は50台に低下。'},
-    {key:'c2',at:170,fx:{hr:38,sys:80,dia:46,spo2:'-2'},ramp:15,rhythm:'chb',msg:'意識がもうろうとしてくる（JCS 10）。モニターは完全房室ブロック、脈拍は30台。血圧が低下。'},
-    {key:'c3',at:250,fx:{hr:72,sys:92,dia:54},ramp:15,rhythm:'pvcf',msg:'房室ブロックは改善して洞調律に戻ったが、心室期外収縮が頻発する。胸痛は持続。'},
-    {key:'c4',at:315,fx:{hr:80,sys:88,dia:52},ramp:10,rhythm:'pvcm',msg:'期外収縮が多源性となり、二連発も出現（R on T に注意）。冷汗が増える。'},
-    {key:'c5',at:375,fx:{hr:90,sys:84,dia:50},ramp:10,rhythm:'nsvt',msg:'心室期外収縮のショートランが出現。「目の前が暗くなる」と訴える。'},
-    {key:'c6',at:435,fx:{hr:170,sys:70,dia:44,spo2:'-3'},ramp:10,rhythm:'vt',msg:'モニターは心室頻拍。橈骨動脈は微弱で、意識レベルが低下（JCS 30）。'},
-    {key:'cpa',at:490,fx:{spo2:60,sys:40,dia:20,etco2:12},ramp:5,rhythm:'vf',pea:false,ecg12:'',msg:'呼びかけに反応なく、呼吸が停止。頸動脈は触知不能。モニターは心室細動。直ちに胸骨圧迫を開始し、解析・除細動の準備を（CPA確認を記録）。'}
-  ],
-  path:{
-    cause:'冠動脈（下壁梗塞では多くが右冠動脈）の急性閉塞により、心筋が虚血・壊死に陥ります（ST上昇型心筋梗塞：STEMI）。虚血部位は電気的に不安定になり、房室結節の虚血による房室ブロック、虚血心筋の興奮による心室期外収縮、心室頻拍、心室細動と、不整脈が段階的に出現しやすくなります。',
-    sym:['前胸部絞扼痛・左肩〜下顎への放散痛：心筋虚血による内臓痛のため','冷汗・嘔気・顔面蒼白：迷走神経反射と交感神経の緊張のため（下壁梗塞で特に出やすい）','徐脈・房室ブロック・低血圧：右冠動脈の虚血で房室結節や洞結節が障害され、迷走神経が優位になるため','II・III・aVFのST上昇、I・aVLの対側性ST低下：下壁の貫壁性虚血を反映するため','心室期外収縮・VT・VF：虚血心筋の電気的不安定性（再分極のばらつき）のため'],
-    tx:'再灌流療法（緊急の冠動脈カテーテル治療：PCI）が治療の中心です。病院前では12誘導心電図の早期記録と伝送、PCI可能な施設の選定、急変に備えた除細動パッドの装着、酸素・静脈路確保（指示後）が重要です。VFでは直ちに胸骨圧迫と除細動を行います。',
-    pit:['下壁梗塞では右室梗塞を合併することがあり、硝酸薬で著しい低血圧になるため使用しない','胸痛が非典型（嘔気・冷汗のみ、上腹部痛）のことがあり、胃腸疾患と誤認しやすい','房室ブロックや期外収縮の増加は、VT・VFへ進む前触れのことがある。モニターから目を離さない','VFへ移行した後は、胸骨圧迫の中断を最小限にして、2分ごとの解析と早い除細動を行う']
-  }
-};
 
 /* ===== 想定（症例）エンジン ===== */
 var SCNV=0;                                   // 画面更新用カウンタ
@@ -2391,7 +2205,7 @@ window.addEventListener('afterprint',function(){document.body.classList.remove('
 function prtScnHTML(){
   var c=scnCur();if(!c)return '';
   var i=c.init,h='<div class="pp">';
-  h+='<div class="pp-h"><div><h1>救急訓練　想定票</h1><div class="pp-sub">'+esc(c.name)+'</div><div class="pp-sub2">'+esc(c.sub)+'</div></div><div class="pp-meta">指導者用<br>'+prtDate()+'<br>沖縄県MCプロトコールを参照</div></div>';
+  h+='<div class="pp-h"><div><h1>救急訓練　想定票</h1><div class="pp-sub">'+esc(c.name)+'</div><div class="pp-sub2">'+esc(c.sub)+'</div></div><div class="pp-meta">指導者用<br>'+prtDate()+'</div></div>';
   h+='<h2>要請内容</h2><p>'+esc(c.dispatch)+'</p>';
   h+='<h2>接触時の状況</h2><p>'+esc(c.scene)+'</p>';
   h+='<h2>初期評価（接触時に伝える）</h2>';
@@ -2428,10 +2242,9 @@ function prtEvalHTML(){
   if(cs)h+=scnEvalHTML();
   renderChart(c);
   h+='<h2>バイタルサインの推移</h2><div class="legend">'+$('#chartLeg').innerHTML+'</div>'+$('#chartBox').innerHTML;
-  var rows=allRows({ops:false}),prev=null;
-  h+='<h2>時系列</h2>'+(rows.length?gLegend()+'<table><thead><tr><th>時刻</th><th>経過</th><th>間隔</th><th>内容</th></tr></thead><tbody>'+rows.map(function(r){
-    var t0=S.t0||r.ms,iv=prev!==null?'+'+dur(r.ms-prev):'';prev=r.ms;
-    return rowTr(r,t0,iv);
+  var rows=allRows({ops:false,scn:$('#evScn').checked});
+  h+='<h2>時系列</h2>'+(rows.length?gLegend()+'<table><thead><tr><th>時刻</th><th>接触から</th><th>内容</th></tr></thead><tbody>'+rows.map(function(r){
+    return rowTr(r);
   }).join('')+'</tbody></table>':'<p class="empty">記録された項目はありません。</p>');
   var no=0,nt=0,nx=0;S.pts.forEach(function(p,i){var v=ev.p[i];if(v==='o')no++;else if(v==='t')nt++;else if(v==='x')nx++;});
   h+='<h2>活動の評価<small>達成 '+no+' ／ 一部 '+nt+' ／ 未達 '+nx+'（全 '+S.pts.length+' 項目）</small></h2><table><thead><tr><th>評価項目</th><th class="sy">評価</th></tr></thead><tbody>'+S.pts.map(function(p,i){
